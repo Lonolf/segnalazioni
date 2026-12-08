@@ -25,7 +25,8 @@ header{background:var(--greenbg);color:var(--on);padding:22px max(5vw,16px) 26px
 header .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
 h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
 header p{margin:6px 0 0;max-width:46ch;opacity:.92}
-.tag{background:var(--yellow);color:#1b1b00;font-weight:700;padding:6px 12px;border-radius:6px;white-space:nowrap}
+.tag{background:var(--yellow);color:#1b1b00;font-weight:700;padding:10px 16px;border-radius:8px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.tag:hover{background:#ffd633}
 main{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:start}
 h2{font-size:22px;margin:0 0 14px;line-height:1.2}
 .step{display:flex;gap:12px;align-items:baseline}
@@ -72,6 +73,8 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px soli
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.side{position:static}}
 @media(max-width:420px){.two{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr) 5.5em}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.credit{text-align:center;font-size:15px;color:var(--soft);padding:20px 16px 32px;border-top:1px solid var(--line)}
+.credit a{color:var(--green);font-weight:700}
 </style>
 </head>
 <body>
@@ -80,7 +83,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px soli
     <h1>Segnala un disservizio Econord</h1>
     <p>Compila i campi: l'email si scrive da sola. Poi premi un pulsante e inviala.</p>
   </div>
-  <span class="tag" id="comuneTag">Comune di Olgiate Comasco</span>
+  <a class="tag" href="guida.html">Come si usa? Guida passo passo</a>
 </div></header>
 
 <main>
@@ -116,10 +119,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px soli
   <fieldset>
     <h2 class="step"><b>4</b>Chi segnala?</h2>
     <div class="f"><label for="nome">Nome e cognome</label><input id="nome" autocomplete="name"></div>
-    <div class="two f">
-      <div><label for="tel">Telefono <span class="opt">(facoltativo)</span></label><input id="tel" type="tel" autocomplete="tel"></div>
-      <div><label for="volte">Già segnalato? <span class="opt">(facoltativo)</span></label><input id="volte" placeholder="es. anche il 28/11"></div>
-    </div>
+    <div class="f"><label for="volte">Già segnalato in passato? <span class="opt">(facoltativo)</span></label><input id="volte" placeholder="es. anche il 28/11"></div>
     <div class="f"><label for="note">Altro da aggiungere <span class="opt">(facoltativo)</span></label><textarea id="note" placeholder="es. il sacco è in strada da tre giorni, il cestino è davanti alla scuola"></textarea></div>
   </fieldset>
   <p class="note">I tuoi dati restano solo su questo dispositivo, per non doverli riscrivere la prossima volta. Nessuno li riceve finché non invii tu l'email.</p>
@@ -164,6 +164,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px soli
   <p class="note" id="esempio" hidden>Indirizzi email ancora da inserire: la pagina non va diffusa finché non sono quelli veri.</p>
 </aside>
 </main>
+<footer class="credit">A cura di <a href="https://sentierifluttuanti.web.app/" target="_blank" rel="noopener">Lonolf</a></footer>
 <div id="toast" role="status"></div>
 
 <script>
@@ -198,7 +199,6 @@ const sel = new Set();
 let prob = "ritiro";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-$("comuneTag").textContent = CONFIG.comune;
 $("vie").innerHTML = CONFIG.vie.map(v => `<option value="${esc(v)}">`).join("");
 $("tipi").innerHTML = CONFIG.tipi.map(t => `<button type="button" class="chip" aria-pressed="false" data-t="${esc(t.id)}" style="--c:${esc(t.c)}"><i></i>${esc(t.nome)}</button>`).join("");
 $("probl").innerHTML = CONFIG.problemi.map(t => `<button type="button" class="chip" aria-pressed="${t.id === prob}" data-p="${esc(t.id)}" style="--c:${esc(t.c)}"><i></i>${esc(t.nome)}</button>`).join("");
@@ -212,7 +212,7 @@ const corto = s => { if (!s) return ""; const [y,m,d] = s.split("-"); return `${
 
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
-for (const k of ["via","civico","nome","tel"]) if (saved[k]) $(k).value = saved[k];
+for (const k of ["via","civico","nome"]) if (saved[k]) $(k).value = saved[k];
 $("data").value = dayStr(0);
 $("data").max = dayStr(0);
 
@@ -266,7 +266,6 @@ function build() {
     `Distinti saluti,`,
     ph(v("nome"), "nome e cognome")
   );
-  if (v("tel")) righe.push(`Tel. ${v("tel")}`);
   const b = righe.join("\n");
   mail = {a: CONFIG.emailSocieta, cc: CONFIG.emailComune, s, b};
 
@@ -289,7 +288,7 @@ function build() {
     el.href = ok ? links[id] : "#";
     el.setAttribute("aria-disabled", ok ? "false" : "true");
   }
-  try { localStorage.setItem(KEY, JSON.stringify({via:v("via"), civico:v("civico"), nome:v("nome"), tel:v("tel")})); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify({via:v("via"), civico:v("civico"), nome:v("nome")})); } catch (e) {}
 }
 
 $("probl").addEventListener("click", e => {
